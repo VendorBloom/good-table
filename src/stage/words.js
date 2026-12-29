@@ -1,0 +1,10 @@
+// The few lines of the opening, in the hand of the child. Each line is written once into a small picture and then uncovered from left to right. The same words stand as plain text for screen readers.
+import { canvas, handWidth, handwrite } from './paint.js';
+export class Words {
+  constructor(box, live) { this.box = box; this.live = live; }
+  say(lines, { big = 1, stay = 4, at = innerWidth > innerHeight ? '4.5%' : '11%' } = {}) { this.clear(); if (!lines) return; const flat = innerWidth > innerHeight, l = flat ? [[].concat(lines).join(' ')] : [].concat(lines), wide = Math.min(innerWidth * 0.88, innerWidth > innerHeight ? 760 * big : 9999), widest = Math.max(...l.map(handWidth)) + 3, u = Math.min(wide / widest, (innerWidth > innerHeight ? 7.2 : 6.6) * big * (innerWidth > innerHeight ? Math.min(1.15, innerHeight / 800) : Math.max(1, innerWidth / 420))), d = Math.min(2, devicePixelRatio || 1); this.box.style.top = at; this.live.textContent = l.join(' '); this.todo = []; let wait = 0.05;
+    for (const t of l) { const w = (handWidth(t) + 3) * u, h = 14.5 * u, c = canvas(Math.ceil(w * d), Math.ceil(h * d)), x = c.getContext('2d'); x.scale(d, d); x.shadowColor = 'rgba(8,8,24,.85)'; x.shadowBlur = 5 * d; x.shadowOffsetY = 1; handwrite(x, t, 1.5 * u, 10 * u, u, '#fff3d8', t.length); c.style.cssText = `display:block;margin:0 auto ${-1.6 * u}px;width:${w}px;height:${h}px;clip-path:inset(0 100% 0 0)`; this.todo.push({ c, from: wait, dur: 0.045 * t.length }); wait += 0.045 * t.length + 0.1; this.box.append(c); }
+    this.box.style.opacity = 1; this.t = 0; this.until = stay + wait; }
+  tick(dt) { if (!this.until) return; this.t += dt; for (const q of this.todo) if (!q.done) { const k = Math.max(0, Math.min(1, (this.t - q.from) / q.dur)); q.c.style.clipPath = `inset(0 ${(100 - 100 * k).toFixed(1)}% 0 0)`; q.done = k === 1; } const left = this.until - this.t; if (left < 0.6) this.box.style.opacity = Math.max(0, left / 0.6).toFixed(2); if (left <= 0) this.until = 0; }
+  clear() { this.box.textContent = ''; this.live.textContent = ''; this.until = 0; this.todo = []; }
+}
